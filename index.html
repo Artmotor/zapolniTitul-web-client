@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Заполнение шаблонов документов</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .template-card {
+            border-left: 4px solid #6f42c1;
+        }
+        .template-card .card-header {
+            background: linear-gradient(135deg, #6f42c1 0%, #8B5CF6 100%);
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(111, 66, 193, 0.1);
+        }
+        .action-buttons {
+            min-width: 300px;
+        }
+        .template-badge {
+            background: linear-gradient(135deg, #8B5CF6 0%, #A78BFA 100%);
+        }
+        .status-badge {
+            font-size: 0.85em;
+        }
+        .column-toggle {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .column-toggle:hover {
+            transform: scale(1.1);
+        }
+        .debug-panel {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.85em;
+        }
+        .download-all-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            color: white;
+        }
+        .download-all-btn:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-4">
+        <!-- Заголовок -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header py-3">
+                        <h1 class="h4 mb-0">
+                            <i class="bi bi-file-earmark-text me-2"></i>
+                            Заполнение шаблонов документов
+                        </h1>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основная форма -->
+        <div class="row mb-4">
+            <div class="col-lg-6">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header py-3">
+                        <h2 class="h6 mb-0">
+                            <i class="bi bi-gear me-2"></i>
+                            Основные настройки
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="excelFile" class="form-label">
+                                <i class="bi bi-file-excel me-1"></i>
+                                Excel файл с данными
+                            </label>
+                            <input type="file" class="form-control" id="excelFile" accept=".xlsx, .xls">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="userId" class="form-label">
+                                <i class="bi bi-person-badge me-1"></i>
+                                ID пользователя
+                            </label>
+                            <input type="text" class="form-control" id="userId" placeholder="Введите userID" value="1193293328">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="prefixMode" class="form-label">
+                                <i class="bi bi-tag me-1"></i>
+                                Режим префикса полей
+                            </label>
+                            <select class="form-select" id="prefixMode">
+                                <option value="none">Без префикса</option>
+								<option value="auto">Автоматически (из JSON)</option>
+                                <option value="custom">Указанный в поле</option>                                
+                            </select>
+                        </div>
+                        <div class="mb-3" id="fieldPrefixGroup">
+                            <label for="fieldPrefix" class="form-label">
+                                <i class="bi bi-prefix me-1"></i>
+                                Префикс полей
+                            </label>
+                            <input type="text" class="form-control" id="fieldPrefix" placeholder="Введите префикс полей" value="http://schemas.titul24.ru/simplex/">
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="debugMode">
+                            <label class="form-check-label" for="debugMode">
+                                <i class="bi bi-bug me-1"></i>
+                                Показать отладочную информацию
+                            </label>
+                        </div>
+
+                        <button id="processBtn" class="btn btn-primary w-100">
+                            <i class="bi bi-cloud-upload me-2"></i>
+                            Загрузить данные и подготовить таблицу
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Секция шаблонов -->
+            <div class="col-lg-6">
+                <div class="card shadow-sm template-card">
+                    <div class="card-header py-3">
+                        <h2 class="h6 mb-0">
+                            <i class="bi bi-file-earmark-richtext me-2"></i>
+                            Шаблоны документов
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <div id="templatesList" class="mb-3">
+                            <div class="template-item mb-2">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="bi bi-template"></i>
+                                    </span>
+                                    <input type="text" class="form-control template-label" placeholder="Название шаблона" value="ВГАУ ДПО -- Благодарность">
+                                    <button class="btn btn-outline-danger remove-btn" type="button" onclick="removeTemplate(this)">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-outline-primary w-100" onclick="addTemplate()">
+                            <i class="bi bi-plus-circle me-2"></i>
+                            Добавить шаблон
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Прогресс бар -->
+        <div class="row mb-4" id="progressContainer" style="display: none;">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted" id="progressStatus">Обработка...</span>
+                            <span class="text-muted" id="progressPercent">0%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" id="progressBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Статус -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div id="status" class="alert alert-info" style="display: none;">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <span id="statusMessage"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Отладочная информация -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm debug-panel" id="debugInfo" style="display: none;">
+                    <div class="card-header py-2">
+                        <h3 class="h6 mb-0">
+                            <i class="bi bi-code-slash me-2"></i>
+                            Отладочная информация
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <pre class="mb-0" id="debugContent"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Таблица данных -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm" id="dataTableContainer" style="display: none;">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h2 class="h6 mb-0">
+                            <i class="bi bi-table me-2"></i>
+                            Данные из файла
+                        </h2>
+                        <button class="btn download-all-btn btn-sm" id="downloadAllBtn" style="display: none;">
+                            <i class="bi bi-file-earmark-zip me-1"></i>
+                            Скачать архив всех документов
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex gap-2 mb-3 flex-wrap">
+                            <button class="btn btn-outline-secondary btn-sm" id="toggleAllColumns">
+                                <i class="bi bi-eye-slash me-1"></i>
+                                Свернуть все
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" id="expandAllColumns">
+                                <i class="bi bi-eye me-1"></i>
+                                Развернуть все
+                            </button>
+                            <button class="btn btn-success btn-sm" id="processAllRows">
+                                <i class="bi bi-play-circle me-1"></i>
+                                Обработать все
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover table-striped" id="dataTable">
+                                <thead id="tableHeader" class="table-dark"></thead>
+                                <tbody id="tableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- JSZip для создания архивов -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
