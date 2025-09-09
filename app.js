@@ -33,7 +33,7 @@ class FormFillerService {
         this.tableData = [];
         this.columnVisibility = {};
         this.templates = [];
-        this.allDocuments = {}; // Для хранения всех документов по шаблонам
+        this.allDocuments = {};
     }
 
     initEventListeners() {
@@ -120,7 +120,6 @@ class FormFillerService {
                 this.processedDocuments[i] = {};
             }
 
-            // Скрываем кнопку скачивания архива
             this.downloadAllBtn.style.display = 'none';
 
         } catch (error) {
@@ -148,12 +147,20 @@ class FormFillerService {
         statusHeader.textContent = 'Статус';
         statusHeader.className = 'text-center';
         statusHeader.style.width = '120px';
+        statusHeader.style.position = 'sticky';
+        statusHeader.style.top = '0';
+        statusHeader.style.backgroundColor = '#212529';
+        statusHeader.style.zIndex = '10';
         headerRow.appendChild(statusHeader);
 
         const actionHeader = document.createElement('th');
         actionHeader.textContent = 'Действия';
         actionHeader.className = 'text-center';
         actionHeader.style.width = '300px';
+        actionHeader.style.position = 'sticky';
+        actionHeader.style.top = '0';
+        actionHeader.style.backgroundColor = '#212529';
+        actionHeader.style.zIndex = '10';
         headerRow.appendChild(actionHeader);
 
         // Данные столбцов
@@ -161,6 +168,10 @@ class FormFillerService {
             const th = document.createElement('th');
             th.textContent = header;
             th.dataset.column = header;
+            th.style.position = 'sticky';
+            th.style.top = '0';
+            th.style.backgroundColor = '#212529';
+            th.style.zIndex = '10';
             
             const toggleBtn = document.createElement('span');
             toggleBtn.className = 'column-toggle ms-2';
@@ -186,12 +197,20 @@ class FormFillerService {
             // Статус
             const statusCell = document.createElement('td');
             statusCell.className = 'text-center align-middle';
+            statusCell.style.position = 'sticky';
+            statusCell.style.left = '0';
+            statusCell.style.backgroundColor = '#f8f9fa';
+            statusCell.style.zIndex = '5';
             statusCell.innerHTML = '<span class="badge bg-secondary status-badge">Не обработано</span>';
             tr.appendChild(statusCell);
 
             // Действия
             const actionCell = document.createElement('td');
             actionCell.className = 'action-buttons';
+            actionCell.style.position = 'sticky';
+            actionCell.style.left = '120px';
+            actionCell.style.backgroundColor = '#f8f9fa';
+            actionCell.style.zIndex = '5';
             
             this.templates.forEach(template => {
                 const processBtn = document.createElement('button');
@@ -219,6 +238,42 @@ class FormFillerService {
         });
 
         this.dataTableContainer.style.display = 'block';
+        
+        // Добавляем CSS для фиксации шапки
+        this.addTableStyles();
+    }
+
+    addTableStyles() {
+        // Убедимся, что стили для фиксированной шапки добавлены
+        const styleId = 'fixed-header-styles';
+        if (!document.getElementById(styleId)) {
+            const style = document.createElement('style');
+            style.id = styleId;
+            style.textContent = `
+                .table-responsive {
+                    max-height: 70vh;
+                    overflow: auto;
+                }
+                #tableHeader th {
+                    position: sticky;
+                    top: 0;
+                    background: #212529;
+                    color: white;
+                    z-index: 10;
+                }
+                #tableBody td:first-child,
+                #tableBody td:nth-child(2) {
+                    position: sticky;
+                    left: 0;
+                    background: #f8f9fa;
+                    z-index: 5;
+                }
+                #tableBody td:nth-child(2) {
+                    left: 120px;
+                }
+            `;
+            document.head.appendChild(style);
+        }
     }
 
     async processAllTemplates() {
@@ -254,8 +309,6 @@ class FormFillerService {
             }
 
             this.showStatus('Все шаблоны успешно обработаны', 'success');
-            
-            // Показываем кнопку скачивания архива
             this.downloadAllBtn.style.display = 'inline-block';
 
         } catch (error) {
@@ -295,7 +348,6 @@ class FormFillerService {
             }
             this.processedDocuments[rowIndex][template] = result;
             
-            // Сохраняем документ для архива
             if (result.success) {
                 if (!this.allDocuments[template]) {
                     this.allDocuments[template] = {};
@@ -308,7 +360,6 @@ class FormFillerService {
                 this.updateRowStatus(rowIndex, `Ошибка: ${template}`, 'danger');
             }
 
-            // Показываем кнопку скачивания архива, если есть обработанные документы
             if (Object.keys(this.allDocuments).length > 0) {
                 this.downloadAllBtn.style.display = 'inline-block';
             }
@@ -345,7 +396,6 @@ class FormFillerService {
             
             const zip = new JSZip();
             
-            // Добавляем каждый документ в соответствующую папку шаблона
             for (const [templateName, documents] of Object.entries(this.allDocuments)) {
                 const templateFolder = zip.folder(templateName);
                 
@@ -357,10 +407,8 @@ class FormFillerService {
                 }
             }
             
-            // Генерируем архив
             const content = await zip.generateAsync({type: "blob"});
             
-            // Скачиваем архив
             const downloadUrl = URL.createObjectURL(content);
             const a = document.createElement('a');
             a.href = downloadUrl;
@@ -491,93 +539,164 @@ class FormFillerService {
         });
     }
 
-	parseExcelData(data) {
-    if (data.length < 2) return [];
+    parseExcelData(data) {
+        if (data.length < 2) return [];
 
-    const headers = data[0];
-    const rows = [];
+        const headers = data[0];
+        const rows = [];
 
-    // Функция для форматирования даты
-    const formatDate = (value) => {
+        const formatDate = (value) => {
+            if (!value) return '';
+            
+            if (typeof value === 'string' && value.match(/^\d{2}\.\d{2}\.\d{4}$/)) {
+                return value;
+            }
+            
+            let date;
+            if (value instanceof Date) {
+                date = value;
+            } else if (typeof value === 'string') {
+                if (value.includes('-')) {
+                    const parts = value.split('-');
+                    if (parts.length >= 3) {
+                        date = new Date(parts[0], parts[1] - 1, parts[2].substring(0, 2));
+                    }
+                } else if (value.includes('/')) {
+                    const parts = value.split('/');
+                    if (parts.length >= 3) {
+                        if (parts[0] > 12) {
+                            date = new Date(parts[2], parts[1] - 1, parts[0]);
+                        } else {
+                            date = new Date(parts[2], parts[0] - 1, parts[1]);
+                        }
+                    }
+                } else {
+                    date = new Date(value);
+                }
+            } else if (typeof value === 'number') {
+                date = new Date((value - 25569) * 86400 * 1000);
+            }
+            
+            if (date && !isNaN(date.getTime())) {
+                const day = date.getDate().toString().padStart(2, '0');
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                const year = date.getFullYear();
+                return `${day}.${month}.${year}`;
+            }
+            
+            return value;
+        };
+
+        const isEmptyRow = (rowData) => {
+            if (!rowData || rowData.length === 0) return true;
+            
+            const hasContent = rowData.some(cell => {
+                if (cell === null || cell === undefined) return false;
+                
+                if (typeof cell === 'string') {
+                    const trimmed = cell.trim();
+                    return trimmed !== '' && trimmed !== '=""' && trimmed !== "=''";
+                }
+                
+                if (typeof cell === 'number') {
+                    return !isNaN(cell) && cell !== 0;
+                }
+                
+                return true;
+            });
+            
+            return !hasContent;
+        };
+
+        for (let i = 1; i < data.length; i++) {
+            const rowData = data[i];
+            
+            if (isEmptyRow(rowData)) {
+                continue;
+            }
+
+            const row = {};
+            let hasData = false;
+
+            headers.forEach((header, index) => {
+                if (header && rowData[index] !== undefined && rowData[index] !== null) {
+                    const formattedHeader = header.trim();
+                    let value = rowData[index];
+                    
+                    if (typeof value === 'string') {
+                        value = value.trim();
+                        if (value === '' || value === '""' || value === "''") {
+                            return;
+                        }
+                    }
+                    
+                    if (formattedHeader.includes('дата') || formattedHeader.includes('Дата') || 
+                        formattedHeader.includes('Когда') || formattedHeader.includes('когда') ||
+                        formattedHeader.toLowerCase().includes('date')) {
+                        value = formatDate(value);
+                    }
+                    
+                    if (value !== null && value !== undefined) {
+                        row[formattedHeader] = value.toString();
+                        hasData = true;
+                    }
+                }
+            });
+
+            if (hasData && Object.keys(row).length > 0) {
+                rows.push(row);
+            }
+        }
+
+        return rows;
+    }
+
+    formatDateForTitul(value) {
         if (!value) return '';
         
-        // Если значение уже является датой в формате дд.мм.гггг
         if (typeof value === 'string' && value.match(/^\d{2}\.\d{2}\.\d{4}$/)) {
             return value;
         }
         
-        // Пытаемся распарсить дату из различных форматов
-        let date;
-        if (value instanceof Date) {
-            date = value;
-        } else if (typeof value === 'string') {
-            // Пробуем разные форматы дат
-            if (value.includes('-')) {
-                // Формат YYYY-MM-DD
-                const parts = value.split('-');
-                if (parts.length >= 3) {
-                    date = new Date(parts[0], parts[1] - 1, parts[2].substring(0, 2));
-                }
-            } else if (value.includes('/')) {
-                // Формат MM/DD/YYYY или DD/MM/YYYY
-                const parts = value.split('/');
-                if (parts.length >= 3) {
-                    // Пытаемся определить, какой формат используется
-                    if (parts[0] > 12) {
-                        // Первая часть > 12 - вероятно DD/MM/YYYY
-                        date = new Date(parts[2], parts[1] - 1, parts[0]);
-                    } else {
-                        // Первая часть <= 12 - вероятно MM/DD/YYYY
-                        date = new Date(parts[2], parts[0] - 1, parts[1]);
+        try {
+            let date;
+            
+            if (value instanceof Date) {
+                date = value;
+            } else if (typeof value === 'string') {
+                if (value.includes('-')) {
+                    const parts = value.split('-');
+                    if (parts.length >= 3) {
+                        date = new Date(parts[0], parts[1] - 1, parts[2]);
                     }
+                } else if (value.includes('/')) {
+                    const parts = value.split('/');
+                    if (parts.length >= 3) {
+                        if (parts[0] > 12) {
+                            date = new Date(parts[2], parts[1] - 1, parts[0]);
+                        } else {
+                            date = new Date(parts[2], parts[0] - 1, parts[1]);
+                        }
+                    }
+                } else {
+                    date = new Date(value);
                 }
-            } else {
-                // Пробуем распарсить как есть
-                date = new Date(value);
+            } else if (typeof value === 'number') {
+                date = new Date((value - 25569) * 86400 * 1000);
             }
-        } else if (typeof value === 'number') {
-            // Excel дата (количество дней с 1 января 1900 года)
-            date = new Date((value - 25569) * 86400 * 1000);
+            
+            if (date && !isNaN(date.getTime())) {
+                const day = date.getDate().toString().padStart(2, '0');
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                const year = date.getFullYear();
+                return `${day}.${month}.${year}`;
+            }
+        } catch (e) {
+            console.warn('Не удалось преобразовать дату:', value);
         }
         
-        if (date && !isNaN(date.getTime())) {
-            const day = date.getDate().toString().padStart(2, '0');
-            const month = (date.getMonth() + 1).toString().padStart(2, '0');
-            const year = date.getFullYear();
-            return `${day}.${month}.${year}`;
-        }
-        
-        // Если не удалось распарсить, возвращаем исходное значение
-        return value;
-    };
-
-    for (let i = 1; i < data.length; i++) {
-        const rowData = data[i];
-        if (rowData.length === 0) continue;
-
-        const row = {};
-        headers.forEach((header, index) => {
-            if (header && rowData[index] !== undefined) {
-                const formattedHeader = header.trim();
-                let value = rowData[index] !== null ? rowData[index].toString() : '';
-                
-                // Форматируем даты для соответствующих полей
-                if (formattedHeader.includes('дата') || formattedHeader.includes('Дата') || 
-                    formattedHeader.includes('Когда') || formattedHeader.includes('когда')) {
-                    value = formatDate(value);
-                }
-                
-                row[formattedHeader] = value;
-            }
-        });
-
-        if (Object.keys(row).length > 0) {
-            rows.push(row);
-        }
+        return value ? value.toString() : '';
     }
-
-    return rows;
-	}
 
     async fillFormWithFetch(formData, userId, templateLabel, fieldPrefix, index, debugMode) {
         const encodedLabel = encodeURIComponent(templateLabel);
@@ -586,9 +705,30 @@ class FormFillerService {
         const formDataObj = new FormData();
         
         Object.entries(formData).forEach(([key, value]) => {
-            if (value !== null && value !== undefined) {
+            if (value !== null && value !== undefined && value !== '') {
                 const fieldName = fieldPrefix ? `${fieldPrefix}${key}` : key;
-                formDataObj.append(fieldName, value.toString());
+                
+                let processedValue = value.toString();
+                
+                if (key.includes('дата') || key.includes('Дата') || 
+                    key.includes('Когда') || key.includes('когда')) {
+                    if (processedValue.match(/^\d{2}\.\d{2}\.\d{4}$/)) {
+                    } else {
+                        try {
+                            const dateParts = processedValue.split(/[-/]/);
+                            if (dateParts.length === 3) {
+                                const day = dateParts[2].padStart(2, '0');
+                                const month = dateParts[1].padStart(2, '0');
+                                const year = dateParts[0];
+                                processedValue = `${day}.${month}.${year}`;
+                            }
+                        } catch (e) {
+                            console.warn('Не удалось преобразовать дату:', processedValue);
+                        }
+                    }
+                }
+                
+                formDataObj.append(fieldName, processedValue);
             }
         });
 
@@ -631,11 +771,32 @@ class FormFillerService {
             form.enctype = 'multipart/form-data';
 
             Object.entries(formData).forEach(([key, value]) => {
-                if (value !== null && value !== undefined) {
+                if (value !== null && value !== undefined && value !== '') {
                     const input = document.createElement('input');
                     input.type = 'hidden';
                     input.name = fieldPrefix ? `${fieldPrefix}${key}` : key;
-                    input.value = value.toString();
+                    
+                    let processedValue = value.toString();
+                    
+                    if (key.includes('дата') || key.includes('Дата') || 
+                        key.includes('Когда') || key.includes('когда')) {
+                        if (processedValue.match(/^\d{2}\.\d{2}\.\d{4}$/)) {
+                        } else {
+                            try {
+                                const dateParts = processedValue.split(/[-/]/);
+                                if (dateParts.length === 3) {
+                                    const day = dateParts[2].padStart(2, '0');
+                                    const month = dateParts[1].padStart(2, '0');
+                                    const year = dateParts[0];
+                                    processedValue = `${day}.${month}.${year}`;
+                                }
+                            } catch (e) {
+                                console.warn('Не удалось преобразовать дату:', processedValue);
+                            }
+                        }
+                    }
+                    
+                    input.value = processedValue;
                     form.appendChild(input);
                 }
             });
